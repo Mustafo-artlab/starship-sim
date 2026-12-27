@@ -4,7 +4,86 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Starship Sim — 1-bosqich</title>
-  <link rel="stylesheet" href="style.css" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #05070d;
+      color: #e6edf3;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #loading {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #05070d;
+      font-size: 16px;
+      z-index: 10;
+    }
+
+    #hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 5;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    #status {
+      background: rgba(10, 15, 28, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    #toggleNodes {
+      pointer-events: auto;
+      background: rgba(24, 119, 242, 0.85);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    #nodesList {
+      pointer-events: auto;
+      background: rgba(10, 15, 28, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 11px;
+      max-height: 40vh;
+      max-width: 90vw;
+      overflow: auto;
+      white-space: pre-wrap;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
 </head>
 <body>
   <div id="loading">Yuklanmoqda... <span id="progress">0%</span></div>
@@ -15,7 +94,6 @@
     <pre id="nodesList" class="hidden"></pre>
   </div>
 
-  <!-- Three.js va kerakli loader/controls (CDN orqali) -->
   <script type="importmap">
     {
       "imports": {
@@ -24,204 +102,118 @@
       }
     }
   </script>
-  <script type="module" src="js/main.js"></script>
-</body>
-</html>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
 
-body {
-  background: #05070d;
-  color: #e6edf3;
-  font-family: system-ui, -apple-system, sans-serif;
-  overflow: hidden;
-  touch-action: none;
-}
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-canvas {
-  display: block;
-  width: 100vw;
-  height: 100vh;
-}
+    const loadingEl = document.getElementById('loading');
+    const progressEl = document.getElementById('progress');
+    const statusEl = document.getElementById('status');
+    const toggleBtn = document.getElementById('toggleNodes');
+    const nodesListEl = document.getElementById('nodesList');
 
-#loading {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #05070d;
-  font-size: 16px;
-  z-index: 10;
-}
-
-#hud {
-  position: fixed;
-  top: 12px;
-  left: 12px;
-  right: 12px;
-  z-index: 5;
-  pointer-events: none;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-#status {
-  background: rgba(10, 15, 28, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  padding: 6px 10px;
-  border-radius: 8px;
-  font-size: 12px;
-}
-
-#toggleNodes {
-  pointer-events: auto;
-  background: rgba(24, 119, 242, 0.85);
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  padding: 6px 12px;
-  font-size: 12px;
-}
-
-#nodesList {
-  pointer-events: auto;
-  background: rgba(10, 15, 28, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 8px;
-  padding: 10px;
-  font-size: 11px;
-  max-height: 40vh;
-  max-width: 90vw;
-  overflow: auto;
-  white-space: pre-wrap;
-}
-
-.hidden {
-  display: none;
-}
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-
-const loadingEl = document.getElementById('loading');
-const progressEl = document.getElementById('progress');
-const statusEl = document.getElementById('status');
-const toggleBtn = document.getElementById('toggleNodes');
-const nodesListEl = document.getElementById('nodesList');
-
-toggleBtn.addEventListener('click', () => {
-  nodesListEl.classList.toggle('hidden');
-});
-
-// Sahna
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x05070d);
-
-// Kamera
-const camera = new THREE.PerspectiveCamera(
-  50,
-  window.innerWidth / window.innerHeight,
-  0.1,
-  5000
-);
-
-// Renderer (mobil ekranlar uchun yengil va sifatli)
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.25;
-document.body.appendChild(renderer.domElement);
-
-// Kamera boshqaruvi (barmoq bilan aylantirish va zoom)
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.06;
-
-// Yorug'lik (metall korpus yaltirab ko'rinishi uchun)
-scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x1a1f2b, 1.2));
-
-const sun = new THREE.DirectionalLight(0xffffff, 2.5);
-sun.position.set(50, 80, 60);
-scene.add(sun);
-
-const rim = new THREE.DirectionalLight(0x88b8ff, 1.0);
-rim.position.set(-50, 20, -60);
-scene.add(rim);
-
-// Modelni yuklash
-const loader = new GLTFLoader();
-loader.load(
-  './assets/spacex_starship.glb',
-  (gltf) => {
-    const model = gltf.scene;
-    scene.add(model);
-
-    // Model o'lchamini va markazini avtomatik aniqlash
-    const box = new THREE.Box3().setFromObject(model);
-    const size = box.getSize(new THREE.Vector3());
-    const center = box.getCenter(new THREE.Vector3());
-
-    // Markazga surish va tagini Y=0 ga qo'yish
-    model.position.x -= center.x;
-    model.position.z -= center.z;
-    model.position.y -= box.min.y;
-
-    const maxDim = Math.max(size.x, size.y, size.z);
-    controls.target.set(0, size.y * 0.5, 0);
-    camera.position.set(maxDim * 1.1, size.y * 0.65, maxDim * 1.1);
-    camera.near = Math.max(0.05, maxDim / 500);
-    camera.far = Math.max(2000, maxDim * 30);
-    camera.updateProjectionMatrix();
-    controls.update();
-
-    // Pastki to'r (orientir uchun)
-    const gridSize = Math.max(20, maxDim * 2);
-    const grid = new THREE.GridHelper(gridSize, 20, 0x3b4d6b, 0x1c2536);
-    scene.add(grid);
-
-    // Model ichidagi barcha nomlangan qismlarni yig'ish
-    const names = [];
-    model.traverse((obj) => {
-      if (obj.isMesh || obj.name) {
-        const type = obj.isMesh ? 'Mesh' : 'Group';
-        names.push(`${type}: ${obj.name || '(nomsiz)'}`);
-      }
+    toggleBtn.addEventListener('click', () => {
+      nodesListEl.classList.toggle('hidden');
     });
 
-    statusEl.textContent = `Yuklandi | O‘lcham: ${size.x.toFixed(1)} × ${size.y.toFixed(1)} × ${size.z.toFixed(1)}`;
-    nodesListEl.textContent = names.slice(0, 80).join('\n') || 'Nomlangan qism topilmadi';
-    loadingEl.style.display = 'none';
-  },
-  (xhr) => {
-    if (xhr.total > 0) {
-      progressEl.textContent = `${Math.round((xhr.loaded / xhr.total) * 100)}%`;
-    } else {
-      progressEl.textContent = `${(xhr.loaded / (1024 * 1024)).toFixed(1)} MB`;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x05070d);
+
+    const camera = new THREE.PerspectiveCamera(
+      50,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      5000
+    );
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+
+    scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x1a1f2b, 1.2));
+
+    const sun = new THREE.DirectionalLight(0xffffff, 2.5);
+    sun.position.set(50, 80, 60);
+    scene.add(sun);
+
+    const rim = new THREE.DirectionalLight(0x88b8ff, 1.0);
+    rim.position.set(-50, 20, -60);
+    scene.add(rim);
+
+    const loader = new GLTFLoader();
+    loader.load(
+      './assets/spacex_starship.glb',
+      (gltf) => {
+        const model = gltf.scene;
+        scene.add(model);
+
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+
+        model.position.x -= center.x;
+        model.position.z -= center.z;
+        model.position.y -= box.min.y;
+
+        const maxDim = Math.max(size.x, size.y, size.z);
+        controls.target.set(0, size.y * 0.5, 0);
+        camera.position.set(maxDim * 1.1, size.y * 0.65, maxDim * 1.1);
+        camera.near = Math.max(0.05, maxDim / 500);
+        camera.far = Math.max(2000, maxDim * 30);
+        camera.updateProjectionMatrix();
+        controls.update();
+
+        const gridSize = Math.max(20, maxDim * 2);
+        const grid = new THREE.GridHelper(gridSize, 20, 0x3b4d6b, 0x1c2536);
+        scene.add(grid);
+
+        const names = [];
+        model.traverse((obj) => {
+          if (obj.isMesh || obj.name) {
+            const type = obj.isMesh ? 'Mesh' : 'Group';
+            names.push(`${type}: ${obj.name || '(nomsiz)'}`);
+          }
+        });
+
+        statusEl.textContent = `Yuklandi | O‘lcham: ${size.x.toFixed(1)} × ${size.y.toFixed(1)} × ${size.z.toFixed(1)}`;
+        nodesListEl.textContent = names.slice(0, 80).join('\n') || 'Nomlangan qism topilmadi';
+        loadingEl.style.display = 'none';
+      },
+      (xhr) => {
+        if (xhr.total > 0) {
+          progressEl.textContent = `${Math.round((xhr.loaded / xhr.total) * 100)}%`;
+        } else {
+          progressEl.textContent = `${(xhr.loaded / (1024 * 1024)).toFixed(1)} MB`;
+        }
+      },
+      (err) => {
+        console.error(err);
+        loadingEl.textContent = 'Model yuklanmadi! Fayl yo‘lini tekshiring: assets/spacex_starship.glb';
+        statusEl.textContent = `Xatolik: ${err.message || 'Nomaʼlum'}`;
+      }
+    );
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
     }
-  },
-  (err) => {
-    console.error(err);
-    loadingEl.textContent = 'Model yuklanmadi! Yo‘l yoki fayl nomini tekshiring.';
-    statusEl.textContent = `Xatolik: ${err.message || 'Nomaʼlum'}`;
-  }
-);
-
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
-
-function animate() {
-  requestAnimationFrame(animate);
-  controls.update();
-  renderer.render(scene, camera);
-}
-animate();
+    animate();
+  </script>
+</body>
+</html>
