@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="uz">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Starship Sim — 1-bosqich</title>
+  <title>Starship Sim — Stage 1</title>
   <style>
     * {
       box-sizing: border-box;
@@ -34,6 +34,8 @@
       background: #05070d;
       font-size: 16px;
       z-index: 10;
+      text-align: center;
+      padding: 20px;
     }
 
     #hud {
@@ -86,11 +88,11 @@
   </style>
 </head>
 <body>
-  <div id="loading">Yuklanmoqda... <span id="progress">0%</span></div>
+  <div id="loading">Loading Starship model... <span id="progress">0%</span></div>
 
   <div id="hud">
-    <div id="status">Model kutilmoqda...</div>
-    <button id="toggleNodes">Qismlarni ko‘rish</button>
+    <div id="status">Waiting for model...</div>
+    <button id="toggleNodes">Show Parts</button>
     <pre id="nodesList" class="hidden"></pre>
   </div>
 
@@ -116,6 +118,9 @@
 
     toggleBtn.addEventListener('click', () => {
       nodesListEl.classList.toggle('hidden');
+      toggleBtn.textContent = nodesListEl.classList.contains('hidden')
+        ? 'Show Parts'
+        : 'Hide Parts';
     });
 
     const scene = new THREE.Scene();
@@ -151,7 +156,7 @@
 
     const loader = new GLTFLoader();
     loader.load(
-      './assets/spacex_starship.glb',
+      './spacex_starship.glb',
       (gltf) => {
         const model = gltf.scene;
         scene.add(model);
@@ -180,12 +185,12 @@
         model.traverse((obj) => {
           if (obj.isMesh || obj.name) {
             const type = obj.isMesh ? 'Mesh' : 'Group';
-            names.push(`${type}: ${obj.name || '(nomsiz)'}`);
+            names.push(`${type}: ${obj.name || '(unnamed)'}`);
           }
         });
 
-        statusEl.textContent = `Yuklandi | O‘lcham: ${size.x.toFixed(1)} × ${size.y.toFixed(1)} × ${size.z.toFixed(1)}`;
-        nodesListEl.textContent = names.slice(0, 80).join('\n') || 'Nomlangan qism topilmadi';
+        statusEl.textContent = `Loaded | Size: ${size.x.toFixed(1)} × ${size.y.toFixed(1)} × ${size.z.toFixed(1)}`;
+        nodesListEl.textContent = names.slice(0, 80).join('\n') || 'No named parts found';
         loadingEl.style.display = 'none';
       },
       (xhr) => {
@@ -197,8 +202,8 @@
       },
       (err) => {
         console.error(err);
-        loadingEl.textContent = 'Model yuklanmadi! Fayl yo‘lini tekshiring: assets/spacex_starship.glb';
-        statusEl.textContent = `Xatolik: ${err.message || 'Nomaʼlum'}`;
+        loadingEl.textContent = 'Failed to load model! Check file path: spacex_starship.glb';
+        statusEl.textContent = `Error: ${err.message || 'Unknown'}`;
       }
     );
 
